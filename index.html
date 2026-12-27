@@ -1,0 +1,312 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#101521">
+<title>Whisker House — Midnight Mischief</title>
+<style>
+:root{--gold:#f4c879;--cream:#f7ecd8;--muted:#b9bdc7;--glass:rgba(15,20,31,.82);--line:rgba(255,255,255,.14)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101521;color:var(--cream);font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+#game{position:fixed;inset:0}canvas{display:block;width:100%;height:100%;touch-action:none}
+#vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 38%,rgba(4,7,14,.45) 100%)}
+.panel{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px);box-shadow:0 16px 50px #0006;border-radius:17px}
+#hud{position:fixed;top:14px;left:14px;right:14px;display:none;gap:9px;align-items:flex-start;pointer-events:none}
+#logo{padding:11px 15px;font-weight:900;letter-spacing:.13em;font-size:12px}
+#stats{padding:10px 14px;font-size:12px;line-height:1.7;min-width:104px}
+#mission{margin-left:auto;padding:10px 14px;max-width:min(48vw,330px);font-size:12px;line-height:1.45}
+#mission b{display:block;color:var(--gold);font-size:13px;margin-bottom:3px}
+#pause{pointer-events:auto;border:1px solid var(--line);background:#ffffff13;color:white;border-radius:13px;padding:11px 13px;font-weight:800}
+#bottom{position:fixed;bottom:14px;left:14px;right:14px;display:none;justify-content:space-between;align-items:end;pointer-events:none}
+#hint{padding:10px 13px;font-size:12px;color:#e3dfd5;max-width:58vw}
+#controls{display:flex;gap:10px;align-items:end;pointer-events:auto}
+#stick{width:118px;height:118px;border-radius:50%;background:#e9edf01a;border:1px solid #ffffff40;position:relative;touch-action:none;box-shadow:inset 0 0 25px #0004}
+#knob{width:48px;height:48px;border-radius:50%;background:linear-gradient(145deg,#fff,#c5cbd3);position:absolute;left:34px;top:34px;box-shadow:0 5px 15px #0008}
+.action{min-width:66px;height:60px;border-radius:17px;border:1px solid #ffffff38;background:linear-gradient(145deg,#f3cf8d,#b98343);color:#211a12;font-weight:900;font-size:11px}
+#overlay{position:fixed;inset:0;display:grid;place-items:center;padding:18px;background:linear-gradient(90deg,rgba(5,8,15,.85),rgba(5,8,15,.25)),linear-gradient(0deg,rgba(5,8,15,.65),transparent 65%)}
+#dialog{width:min(540px,100%);padding:clamp(22px,4vw,36px);position:relative;overflow:hidden}
+.eyebrow{font-size:10px;letter-spacing:.24em;color:var(--gold);font-weight:900;text-transform:uppercase}
+h1{font-family:Georgia,serif;font-size:clamp(38px,7vw,68px);line-height:.92;letter-spacing:-.045em;margin:13px 0 9px;text-shadow:0 5px 24px #0008}
+.subtitle{color:#d3d2d0;font-size:14px;line-height:1.55;max-width:390px;margin:0 0 23px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+button{font:inherit;cursor:pointer}
+.primary,.secondary{border-radius:12px;padding:13px 16px;font-weight:850;letter-spacing:.02em}
+.primary{border:0;background:linear-gradient(135deg,#f6d99e,#d6a45b);color:#21180d;box-shadow:0 8px 22px #d59c4433}
+.secondary{border:1px solid #ffffff24;background:#ffffff0d;color:#f8eee0}
+.wide{grid-column:1/-1}
+.meta{font-size:11px;color:#aeb3bd;line-height:1.7;margin-top:20px}
+.credit{font-size:11px;color:#c8b28d;margin-top:16px;letter-spacing:.03em}
+#panelTitle{font-family:Georgia,serif;font-size:35px;margin:9px 0}
+.levels{display:grid;grid-template-columns:1fr;gap:8px;margin:16px 0}
+.level{display:flex;justify-content:space-between;align-items:center;text-align:left;padding:13px 14px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff0b;color:#fff}
+.level small{display:block;color:#b4bac4;margin-top:4px;font-size:11px}
+.level span:last-child{color:var(--gold);font-weight:900}
+#toast{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);opacity:0;transition:.25s;pointer-events:none;padding:11px 16px;border-radius:99px;background:#171d2beF;border:1px solid #ffffff28;color:#fff;font-size:12px;z-index:5}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+#alertbar{height:4px;background:#ffffff20;border-radius:9px;overflow:hidden;margin-top:8px}
+#alertfill{height:100%;width:0;background:linear-gradient(90deg,#e9c274,#f07c64);transition:width .15s}
+@media(min-width:850px){#controls{display:none}#hint{max-width:none}}
+@media(max-width:560px){#hud{top:8px;left:8px;right:8px;gap:5px}#logo{display:none}#stats{padding:8px 10px}#mission{font-size:10px;padding:8px 10px;max-width:52vw}#mission b{font-size:11px}#bottom{left:8px;right:8px;bottom:8px}#stick{width:104px;height:104px}#knob{left:28px;top:28px}#hint{font-size:10px;max-width:45vw}#dialog{padding:23px}}
+</style>
+</head>
+<body>
+<div id="game"></div><div id="vignette"></div>
+<div id="hud">
+ <div id="logo" class="panel">WHISKER HOUSE</div>
+ <div id="stats" class="panel">🧀 <b id="cheese">0/5</b><br>♥ <b id="lives">3</b> &nbsp; ★ <b id="score">0</b></div>
+ <div id="mission" class="panel"><b id="missionName">MISSION 01 · THE KITCHEN RAID</b><span id="missionText">Find the cheese. Stay out of sight.</span><div id="alertbar"><div id="alertfill"></div></div></div>
+ <button id="pause">Ⅱ</button>
+</div>
+<div id="bottom"><div id="hint" class="panel">WASD / arrows to move · E to hide · Shift to sneak</div><div id="controls"><div id="stick"><div id="knob"></div></div><button id="hideBtn" class="action">HIDE</button></div></div>
+<div id="toast"></div>
+<div id="overlay"><div id="dialog" class="panel">
+ <div class="eyebrow">A tiny adventure after bedtime</div><h1>WHISKER<br>HOUSE</h1>
+ <p class="subtitle">MIDNIGHT MISCHIEF<br>A little mouse. One very big house. And a family that really should be asleep.</p>
+ <div class="menu"><button class="primary wide" id="newGame">START ADVENTURE</button><button class="secondary" id="levelMenu">LEVEL SELECT</button><button class="secondary" id="howBtn">HOW TO PLAY</button></div>
+ <div class="meta">Explore a detailed cutaway family home • Sneak past the cat, dog and curious kids • Three chances before restarting the current mission.</div>
+ <div class="credit">A game by <b>Muhammad Usman Channa</b></div>
+</div></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const root=$('game'), scene=new THREE.Scene();
+scene.background=new THREE.Color(0x111827);scene.fog=new THREE.Fog(0x111827,24,46);
+const camera=new THREE.PerspectiveCamera(33,innerWidth/innerHeight,.1,100);camera.position.set(12,17,19);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;root.appendChild(renderer.domElement);
+
+const mats={};
+function M(name,color,rough=.82,metal=0){return mats[name]=new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal})}
+M('wall',0xd7c9b3);M('wall2',0xb9a78e);M('trim',0x574335);M('oak',0x79553d);M('oak2',0x4b3428);M('floor',0x92765a);M('tile',0xb8b7ad);M('rug',0x526578);M('cream',0xf1e4ca);M('dark',0x171b25);M('black',0x080b12);M('white',0xf3eee5);M('pink',0xd98f9b);M('gold',0xf2bf59);M('blue',0x587b9a);M('sofa',0x596b70);M('blanket',0x9d7180);M('skin',0xd9a77e);M('shirt',0x6c8192);M('pants',0x394557);M('fur',0x9c6a3e);M('dog',0xb38b5f);M('kid1',0x8c9fc4);M('kid2',0xc58b91);
+const mat=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+function box(p,x,y,z,w,h,d,ma,cast=true){let o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ma);o.position.set(x,y,z);o.castShadow=cast;o.receiveShadow=true;p.add(o);return o}
+function sph(p,x,y,z,r,ma,sx=1,sy=1,sz=1){let o=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),ma);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;p.add(o);return o}
+function cyl(p,x,y,z,r1,r2,h,ma,n=18){let o=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,n),ma);o.position.set(x,y,z);o.castShadow=true;p.add(o);return o}
+function group(p,x=0,y=0,z=0){let g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g}
+const world=group(scene);
+scene.add(new THREE.HemisphereLight(0xb6c8e4,0x40362e,1.8));
+const moon=new THREE.DirectionalLight(0x9bb8ed,2.3);moon.position.set(-8,16,10);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-18;moon.shadow.camera.right=18;moon.shadow.camera.top=18;moon.shadow.camera.bottom=-18;scene.add(moon);
+const warm=new THREE.PointLight(0xffc987,70,18);warm.position.set(-4,4,-2);scene.add(warm);
+const tvLamp=new THREE.PointLight(0x579bff,35,10);tvLamp.position.set(5.6,2.8,-3.8);scene.add(tvLamp);
+const ceilingLamp=new THREE.PointLight(0xffdda9,30,11);ceilingLamp.position.set(-5,3.4,-3.2);scene.add(ceilingLamp);
+
+// Architecture: rooms have real wall thickness and deliberate door openings.
+box(world,0,-.25,0,14.4,.5,10.4,mats.floor);
+const wallH=3.35,T=.24;
+function wall(x,z,w,d,h=wallH,ma=mats.wall){box(world,x,h/2,z,w,h,d,ma)}
+// outer back and sides; front is intentionally removed for the dollhouse cutaway
+wall(0,-5.12,14.4,T);wall(-7.08,0,T,10.2);wall(7.08,0,T,10.2);
+// left partition with a proper 1.35m doorway centered at z=-.7
+wall(-2.15,-3.55,T,3.1);wall(-2.15,-.18,T,1.44);wall(-2.15,3.22,T,3.56);
+wall(2.25,-3.45,T,3.3);wall(2.25,-.18,T,1.44);wall(2.25,3.25,T,3.5);
+// back bedroom cross walls, openings between rooms
+wall(-1.28,-1.8,1.74,T);wall(1.38,-1.8,1.54,T); // separator with a real central doorway
+// baseboards and wall caps
+for(const [x,z,w,d] of [[0,-4.98,14.1,.08],[-6.94,0,.08,9.9],[6.94,0,.08,9.9],[-2.15,-3.55,.08,3.0],[-2.15,-.18,.08,1.3],[-2.15,3.22,.08,3.4],[2.25,-3.45,.08,3.0],[2.25,-.18,.08,1.3],[2.25,3.25,.08,3.4]])box(world,x,.12,z,w,.22,d,mats.trim);
+// room flooring rugs/tiles
+box(world,-4.55,.012,-2.55,4.65,.035,4.4,mats.tile,false);
+box(world,4.55,.018,-2.65,4.55,.04,4.2,mats.rug,false);
+box(world,-4.55,.016,2.65,4.65,.04,4.3,mat(0x7d5b59),false);
+box(world,4.55,.016,2.65,4.55,.04,4.3,mat(0x6e7b86),false);
+// room names subtle floor plaques
+function plaque(x,z,label){let c=document.createElement('canvas');c.width=256;c.height=64;let q=c.getContext('2d');q.fillStyle='#241e1a';q.globalAlpha=.8;q.fillRect(0,0,256,64);q.fillStyle='#ead8b9';q.font='bold 24px sans-serif';q.textAlign='center';q.fillText(label,128,41);let tx=new THREE.CanvasTexture(c);let m=new THREE.Mesh(new THREE.PlaneGeometry(1.9,.42),new THREE.MeshBasicMaterial({map:tx,transparent:true}));m.rotation.x=-Math.PI/2;m.position.set(x,.045,z);world.add(m)}
+plaque(-4.7,-4.35,'KITCHEN');plaque(4.5,-4.35,'LIVING ROOM');plaque(-4.6,4.35,'KIDS ROOM');plaque(4.6,4.35,'BEDROOM');
+// door frames and partly-open door slabs at doorways
+function door(x,z,rot=0,orientation='xwall'){
+ let g=group(world,x,0,z),horizontal=orientation==='zwall';
+ if(horizontal){
+  box(g,-.68,1.25,0,.12,2.5,.18,mats.oak2);box(g,.68,1.25,0,.12,2.5,.18,mats.oak2);
+  box(g,0,2.5,0,1.48,.14,.2,mats.oak2);
+  let d=box(g,.3,1.2,.05,1.15,2.35,.09,mat(0x9b7755));d.rotation.y=rot;
+  sph(g,-.12,1.15,.12,.055,mats.gold);
+ }else{
+  box(g,0,1.25,-.68,.18,2.5,.12,mats.oak2);box(g,0,1.25,.68,.18,2.5,.12,mats.oak2);
+  box(g,0,2.5,0,.2,.14,1.48,mats.oak2);
+  let d=box(g,.05,1.2,.3,.09,2.35,1.15,mat(0x9b7755));d.rotation.y=rot;
+  sph(g,.12,1.15,-.12,.055,mats.gold);
+ }
+ return g
+}
+door(-2.15,-.7,-.65,'xwall');door(2.25,-.7,.55,'xwall');door(.05,-1.8,.55,'zwall');
+// Kitchen furniture
+box(world,-5.35,1.0,-4.18,2.75,2.0,.9,mats.cream);box(world,-5.35,2.04,-4.18,2.85,.12,1,mats.oak);
+for(let i=0;i<4;i++){box(world,-6.42+i*.72,1.03,-3.69,.62,.82,.035,mats.oak2);box(world,-6.42+i*.72,1.03,-3.66,.025,.62,.025,mats.gold,false)}
+box(world,-6.25,1.05,-2.75,.85,2.1,.85,mats.white);box(world,-6.25,2.13,-2.75,.9,.08,.9,mats.oak2);
+box(world,-4.25,.65,-3.0,1.35,1.25,.8,mats.oak);box(world,-4.25,1.31,-3,1.4,.1,.86,mats.cream);
+for(let i=0;i<4;i++)cyl(world,-4.7+i*.3,1.4,-2.78,.035,.035,.06,mats.dark);
+box(world,-5.2,.45,-1.4,1.35,.12,.85,mats.oak);for(let i=0;i<4;i++)cyl(world,-5.65+i*.3,.8,-1.7,.045,.045,.65,mats.oak2);
+// fridge handles + freezer seam
+box(world,-6.3,1.35,-1.35,.72,2.55,.72,mats.white);box(world,-6.3,2.18,-.98,.7,.025,.02,mats.wall2,false);box(world,-5.99,1.5,-1.0,.035,.4,.035,mats.oak2);
+// Living room
+box(world,4.7,.58,-4.05,3.15,.85,1.1,mats.sofa);box(world,4.7,1.05,-4.52,3.15,.35,.3,mats.sofa);
+box(world,3.2,.55,-4.05,.35,1.0,1.1,mats.sofa);box(world,6.2,.55,-4.05,.35,1.0,1.1,mats.sofa);
+for(let i=0;i<3;i++)box(world,3.75+i*.95,.98,-4.05,.85,.09,.72,mat(0x75878a));
+box(world,5.8,1.65,-4.92,1.75,1.18,.16,mats.dark);box(world,5.8,1.65,-4.82,1.54,.92,.025,mat(0x244a75),false);
+const tvScreen=box(world,5.8,1.65,-4.79,1.4,.8,.012,mat(0x3979b5),false);
+box(world,5.8,1.02,-4.88,.12,.18,.12,mats.dark);
+box(world,4.2,.35,-1.85,2.2,.35,1.0,mats.oak);box(world,4.2,.54,-1.85,2.15,.06,.96,mat(0xb18a62));
+cyl(world,2.8,.45,-3.9,.28,.32,.9,mats.oak);sph(world,2.8,1,-3.9,.4,mat(0x52744f),1,1.2,1);
+// Bedrooms: beds, pillows, quilts, nightstands
+function bed(x,z,blanket){box(world,x,.38,z,2.55,.48,2.25,mats.oak2);box(world,x,.68,z,2.5,.18,2.2,mats.cream);box(world,x,.8,z-.72,.82,.18,.62,mats.white);box(world,x,.82,z+.25,2.4,.16,1.15,blanket);box(world,x,.9,z+.25,2.35,.04,1.1,mat(0xd5c3a9));box(world,x-1.55,.45,z-.55,.7,.9,.7,mats.oak);cyl(world,x-1.55,1.05,z-.55,.22,.22,.1,mats.gold)}
+bed(-4.7,2.4,mats.kid1);bed(4.5,2.5,mats.blanket);
+// nightstand lamp
+cyl(world,-3.1,.7,1.2,.28,.32,1.3,mats.oak);cyl(world,-3.1,1.48,1.2,.22,.05,.35,mats.gold);
+const lampGlow=new THREE.PointLight(0xffc879,18,5);lampGlow.position.set(-3.1,1.8,1.2);world.add(lampGlow);
+// hallway console, wall clock
+box(world,.1,.55,-3.8,1.3,1.05,.45,mats.oak);box(world,.1,1.1,-3.8,1.4,.08,.5,mats.cream);
+cyl(world,0,2.6,-4.96,.35,.35,.08,mats.oak2,32);cyl(world,0,2.6,-4.90,.29,.29,.02,mats.cream,32);
+// family members: detailed low-poly/stylized 3D people, not primitive blobs
+function person(parent,x,z,shirt,pants,scale=1,pose='sleep'){let g=group(parent,x,0,z);g.scale.setScalar(scale);
+ let body=group(g,0,0,0);box(body,0,.78,0,.46,.62,.28,shirt);sph(body,0,1.28,-.015,.25,mats.skin,.88,1.05,.9);
+ // hair cap + ears
+ sph(body,0,1.47,.01,.245,mat(0x4a332a),1,.5,1);sph(body,-.24,1.28,0,.065,mats.skin);sph(body,.24,1.28,0,.065,mats.skin);
+ sph(body,-.09,1.3,-.22,.022,mats.dark);sph(body,.09,1.3,-.22,.022,mats.dark);
+ // arms and legs with pivots
+ for(let s of [-1,1]){let arm=group(body,s*.29,1.0,0);cyl(arm,0,-.2,0,.075,.06,.42,shirt);sph(arm,0,-.43,0,.075,mats.skin);let leg=group(body,s*.12,.5,.03);cyl(leg,0,-.18,0,.09,.08,.38,pants);box(leg,0,-.38,-.07,.18,.1,.3,mats.dark)}
+ if(pose==='sleep'){body.rotation.z=-.12;body.rotation.x=-.15}
+ return {group:g,body};
+}
+const grandpa=person(world,4.7, -3.55,mat(0x667b8d),mat(0x444a59),.95,'sleep');grandpa.group.rotation.y=Math.PI;
+grandpa.group.position.y=.25; // seated-ish on sofa
+// add blanket over legs
+box(world,4.8,.95,-3.25,1.5,.18,.72,mats.blanket);
+const kidA=person(world,-4.65,2.45,mats.kid1,mat(0x3f526d),.66,'sleep');kidA.group.rotation.y=Math.PI;
+const kidB=person(world,4.5,2.55,mats.kid2,mat(0x47536b),.68,'sleep');kidB.group.rotation.y=Math.PI;
+// Dog bed and sleeping dog
+box(world,1.1,.15,3.75,1.45,.25,1.25,mat(0x7d5960));
+function animal(parent,kind,fur){let g=group(parent);let dog=kind==='dog';
+ sph(g,0,.42,0,dog?.34:.29,fur,dog?1.4:1.35,.82,1.55);
+ sph(g,0,.56,-.35,dog?.27:.24,fur,1,.92,1);
+ for(let s of [-1,1]){sph(g,s*.17,.8,-.42,dog?.11:.13,fur,.75,1.3,.65);sph(g,s*.17,.8,-.42,.055,mats.pink,.8,1,.5);sph(g,s*.09,.59,-.57,.035,mats.dark)}
+ sph(g,0,.48,-.61,.055,mat(0x30252a));
+ for(let s of [-1,1]){let leg=group(g,s*.2,.32,.12);cyl(leg,0,-.13,0,.09,.07,.27,fur)}
+ let tail=sph(g,0,.55,.48,.18,fur,.55,.55,2.4);tail.rotation.x=.3;
+ return g}
+const cat=animal(world,'cat',mats.fur);cat.position.set(2.9,.03,-.25);
+const dog=animal(world,'dog',mats.dog);dog.position.set(1.2,.03,3.75);dog.rotation.y=Math.PI/2;
+// Mouse character detailed silhouette
+const mouse=group(world,-6.25,.04,3.9);
+const mouseBody=group(mouse);
+sph(mouseBody,0,.26,.02,.25,mats.white,1.15,.82,1.42);sph(mouseBody,0,.37,-.24,.18,mat(0x30343b),1,.9,1.05);
+sph(mouseBody,0,.42,-.42,.15,mats.white,1.05,.95,1.08);
+for(let s of [-1,1]){sph(mouseBody,s*.13,.59,-.46,.105,mats.pink,.7,1,.5);sph(mouseBody,s*.13,.61,-.46,.055,mat(0x9c5666),.7,1,.5);sph(mouseBody,s*.06,.48,-.55,.025,mats.dark)}
+sph(mouseBody,0,.4,-.58,.035,mats.pink);
+for(let s of [-1,1]){let whisk=sph(mouseBody,s*.18,.41,-.57,.012,mats.white,1,1,5);whisk.rotation.z=s*.3}
+const tail= new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0,.22,.22),new THREE.Vector3(.13,.18,.48),new THREE.Vector3(.3,.22,.62),new THREE.Vector3(.36,.28,.76)]),20,.022,7,false),mats.pink);mouse.add(tail);
+for(let s of [-1,1]){let leg=group(mouseBody,s*.13,.17,.05);cyl(leg,0,-.08,0,.045,.035,.16,mats.white)}
+// backpack
+box(mouseBody,0,.36,.2,.22,.25,.16,mat(0x9b7047));box(mouseBody,0,.25,.28,.13,.08,.04,mats.gold);
+
+// Mouse tunnel exit & hiding spots
+const holeMat=mat(0x100e12);let hole=group(world,-6.82,.45,3.9);let ring=new THREE.Mesh(new THREE.TorusGeometry(.42,.09,12,32),mats.oak2);ring.rotation.y=Math.PI/2;hole.add(ring);let darkHole=new THREE.Mesh(new THREE.CircleGeometry(.34,32),holeMat);darkHole.rotation.y=Math.PI/2;darkHole.position.x=.015;hole.add(darkHole);
+const hideSpots=[[-5.8,-1.2],[-1.25,-3.7],[5.9,-1.4],[.7,3.9],[-6.2,1.1]];
+for(let [x,z] of hideSpots){let h=group(world,x,.05,z);box(h,0,.12,0,.7,.22,.5,mats.oak2);box(h,0,.27,0,.55,.12,.42,mat(0x6a503d));box(h,0,.39,-.17,.55,.16,.06,mats.oak)}
+// wall cavity tunnels as visible dark low baseboard openings
+function tunnel(x,z,w=1){box(world,x,.35,z,w,.52,.12,mat(0x292324));box(world,x,.62,z,w,.08,.18,mats.trim);box(world,x,.08,z,w,.08,.18,mats.trim)}
+tunnel(-2.15,1.0,.9);tunnel(2.25,1.05,.9);tunnel(-.1,-4.98,1.0);
+
+// collectible cheese + objective placements
+const cheeseMat=mat(0xffc34f,.45);const cheese=[];
+function addCheese(x,z){let g=group(world,x,.12,z);let wedge=new THREE.Mesh(new THREE.ConeGeometry(.28,.42,3),cheeseMat);wedge.rotation.z=Math.PI/2;wedge.rotation.y=Math.PI/2;wedge.position.y=.23;wedge.castShadow=true;g.add(wedge);for(let i=0;i<3;i++)sph(g,(i-1)*.09,.28,-.06,.035,mat(0xd99130));let glow=new THREE.PointLight(0xffca5d,1.7,2);glow.position.y=.45;g.add(glow);cheese.push({g,got:false})}
+[[-5.3,-1.65],[-3.45,-3.05],[4.85,-2.1],[-4.7,1.1],[4.4,3.6]].forEach(p=>addCheese(...p));
+// Decorative details: picture frames, window panes, clocks, books, toys
+function picture(x,y,z,color){box(world,x,y,z,.72,.58,.06,mats.oak2);box(world,x,y,z+.04,.59,.44,.025,mat(color),false)}
+picture(-3.8,2.45,-4.98,0x6b8791);picture(3.4,2.5,-4.98,0x9a7b64);
+for(let i=0;i<4;i++)box(world,3.2+i*.18,.18,-1.8,.12,.22,.3,mat([0x9a6b54,0x506b86,0x9b8a5c,0x6e7d66][i]));
+// Window with moonlit blue panes
+box(world,-.3,2.15,-5.0,1.8,1.1,.06,mats.oak2);box(world,-.3,2.15,-4.95,1.6,.9,.03,mat(0x263d5a),false);box(world,-.3,2.15,-4.91,.05,.9,.025,mats.cream,false);box(world,-.3,2.15,-4.9,1.6,.05,.025,mats.cream,false);
+
+// Soundless visual ambient particles
+const dustGeo=new THREE.BufferGeometry(),dustN=180,dustPos=new Float32Array(dustN*3);
+for(let i=0;i<dustN;i++){dustPos[i*3]=(Math.random()-.5)*14;dustPos[i*3+1]=Math.random()*3.1;dustPos[i*3+2]=(Math.random()-.5)*10}
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));const dust=new THREE.Points(dustGeo,new THREE.PointsMaterial({color:0xf6d9a0,size:.025,transparent:true,opacity:.45}));world.add(dust);
+
+// Game state and level definitions
+const levels=[
+ {name:'THE KITCHEN RAID',desc:'Slip into the kitchen and steal five wedges of cheese.',cheese:5,spots:[[-5.3,-1.65],[-3.45,-3.05],[4.85,-2.1],[-4.7,1.1],[4.4,3.6]],checkpoint:[-6.25,3.9]},
+ {name:'THE SLEEPING GIANTS',desc:'The children are stirring. Find five treats and get back to the tunnel.',cheese:5,spots:[[-4.9,1.1],[-3.5,3.8],[4.5,3.6],[5.5,-1.7],[-5.5,-1.7]],checkpoint:[-6.25,3.9]},
+ {name:'DOG ON DUTY',desc:'The dog is awake. Use the furniture and wall routes to stay hidden.',cheese:6,spots:[[-5.3,-1.65],[-3.45,-3.05],[4.85,-2.1],[-4.7,1.1],[4.4,3.6],[.5,3.8]],checkpoint:[-6.25,3.9]}
+];
+let level=0,got=0,lives=3,score=0,gameState='menu',caught=0,alert=0,hidden=false,checkpoint=[-6.25,3.9],lastCheckpoint=[-6.25,3.9],lastSafe=0;
+const keys={},joy={x:0,y:0};let dogMode='sleep',kidMode='sleep',catMode='patrol',gameClock=0;
+function setText(){ $('cheese').textContent=got+'/'+levels[level].cheese;$('lives').textContent=lives;$('score').textContent=score;$('missionName').textContent=`MISSION 0${level+1} · ${levels[level].name}`;$('missionText').textContent=levels[level].desc;$('alertfill').style.width=Math.min(100,alert*100)+'%'}
+function toast(t){$('toast').textContent=t;$('toast').classList.add('show');clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').classList.remove('show'),1700)}
+function showOverlay(title,desc,buttons,eyebrow='MIDNIGHT MISCHIEF'){gameState='overlay';$('overlay').style.display='grid';$('dialog').innerHTML=`<div class="eyebrow">${eyebrow}</div><div id="panelTitle">${title}</div><p class="subtitle">${desc}</p><div class="menu">${buttons}</div><div class="credit">A game by <b>Muhammad Usman Channa</b></div>`}
+function menu(){gameState='menu';$('hud').style.display='none';$('bottom').style.display='none';$('overlay').style.display='grid';$('dialog').innerHTML=`<div class="eyebrow">A tiny adventure after bedtime</div><h1>WHISKER<br>HOUSE</h1><p class="subtitle">MIDNIGHT MISCHIEF<br>A little mouse. One very big house. And a family that really should be asleep.</p><div class="menu"><button class="primary wide" id="newGame">CONTINUE ADVENTURE</button><button class="secondary" id="levelMenu">LEVEL SELECT</button><button class="secondary" id="howBtn">HOW TO PLAY</button></div><div class="meta">Explore a detailed cutaway family home • Sneak past the cat, dog and curious kids • Three chances before restarting the current mission.</div><div class="credit">A game by <b>Muhammad Usman Channa</b></div>`;$('newGame').onclick=()=>startLevel(level);$('levelMenu').onclick=levelMenu;$('howBtn').onclick=howTo}
+function levelMenu(){let html=levels.map((l,i)=>`<button class="level" data-l="${i}"><span><b>MISSION 0${i+1} · ${l.name}</b><small>${l.desc}</small></span><span>▶</span></button>`).join('');showOverlay('CHOOSE A MISSION','Every mission takes place inside the same family home. Learn the rooms, then master the night.',`<div class="wide levels">${html}</div><button class="secondary wide" id="back">BACK TO MENU</button>`,'MISSION SELECT');document.querySelectorAll('[data-l]').forEach(b=>b.onclick=()=>startLevel(+b.dataset.l));$('back').onclick=menu}
+function howTo(){showOverlay('HOW TO PLAY','Move with WASD / arrow keys. On phones, use the joystick. Press E or HIDE to slip into a hiding place. Hold SHIFT to move quietly. Avoid the cat, dog and children when they wake. You have three lives; losing all three restarts this mission from its beginning.',`<button class="primary wide" id="back">GOT IT</button>`,'A FEW SURVIVAL TIPS');$('back').onclick=menu}
+function pause(){if(gameState!=='playing')return;showOverlay('PAUSED','Catch your breath. The house is still asleep… for now.',`<button class="primary wide" id="resume">RESUME GAME</button><button class="secondary" id="restart">RESTART MISSION</button><button class="secondary" id="toMenu">MAIN MENU</button>`,'TAKE A MOMENT');$('resume').onclick=()=>resume();$('restart').onclick=()=>startLevel(level);$('toMenu').onclick=menu}
+function resume(){gameState='playing';$('overlay').style.display='none';$('hud').style.display='flex';$('bottom').style.display='flex'}
+$('pause').onclick=pause;
+function placeCheese(){cheese.forEach((c,i)=>{c.g.visible=i<levels[level].cheese;c.g.position.set(levels[level].spots[i][0],.12,levels[level].spots[i][1]);c.got=false})}
+function startLevel(i){level=i;got=0;lives=3;alert=0;caught=0;hidden=false;score=Math.max(0,score);checkpoint=[...levels[level].checkpoint];lastCheckpoint=[...checkpoint];mouse.position.set(checkpoint[0],.04,checkpoint[1]);cat.position.set(2.9,.03,-.25);dog.position.set(1.2,.03,3.75);grandpa.group.position.set(4.7,.25,-3.55);kidA.group.position.set(-4.65,0,2.45);kidB.group.position.set(4.5,0,2.55);dogMode='sleep';kidMode='sleep';catMode='patrol';placeCheese();setText();resume();toast('Mission '+(level+1)+' · '+levels[level].name)}
+function dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
+function segmentClear(a,b){ // line-of-sight checks for awareness
+ let n=14;for(let i=1;i<n;i++){let t=i/n,x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t;if(blocked(x,z,.1))return false}return true}
+function blocked(x,z,r=.18){
+ if(x<-6.7||x>6.7||z<-4.75||z>4.75)return true;
+ // fixed furniture footprints
+ const obs=[[-5.35,-4.18,1.45,.56],[-6.25,-2.75,.48,.48],[-4.25,-3,.78,.5],[-5.2,-1.4,.72,.5],[-4.7,2.4,1.2,1.05],[4.5,2.5,1.18,1.05],[4.7,-4.05,1.5,.72],[4.2,-1.85,1.15,.6],[5.8,-4.88,.88,.2],[-6.3,-1.35,.5,.5],[1.1,3.75,.85,.65]];
+ if(obs.some(([ox,oz,rx,rz])=>Math.abs(x-ox)<rx+r&&Math.abs(z-oz)<rz+r))return true;
+ // internal walls with doorway gaps (door openings are passable)
+ if(Math.abs(x+2.15)<.2 && !(z>-.95&&z<.45) && !(z>.55&&z<1.45))return true;
+ if(Math.abs(x-2.25)<.2 && !(z>-.95&&z<.45) && !(z>.6&&z<1.5))return true;
+ if(Math.abs(z+1.8)<.18 && x> -2.0&&x<2.0 && !(x>-.4&&x<.6))return true;
+ return false;
+}
+function moveEntity(ent,dx,dz){let nx=ent.position.x+dx,nz=ent.position.z+dz;if(!blocked(nx,ent.position.z,.16))ent.position.x=nx;if(!blocked(ent.position.x,nz,.16))ent.position.z=nz}
+function moveToward(ent,target,speed,dt){let dx=target.x-ent.position.x,dz=target.z-ent.position.z,l=Math.hypot(dx,dz)||1;moveEntity(ent,dx/l*speed*dt,dz/l*speed*dt);ent.rotation.y=Math.atan2(dx,dz)}
+function caughtBy(who){if(gameState!=='playing')return;lives--;alert=0;hidden=false;$('hideBtn').textContent='HIDE';mouse.position.set(checkpoint[0],.04,checkpoint[1]);cat.position.set(2.9,.03,-.25);dog.position.set(1.2,.03,3.75);kidA.group.position.set(-4.65,0,2.45);kidB.group.position.set(4.5,0,2.55);setText();toast(who+' caught you! '+lives+' chances left.');if(lives<=0){showOverlay('CAUGHT!','The family has had enough of the midnight noise. You lost all three lives. Restart this mission and try a quieter route.',`<button class="primary wide" id="retry">RETRY THIS MISSION</button><button class="secondary wide" id="menuBtn">MAIN MENU</button>`,'MISSION FAILED');$('retry').onclick=()=>startLevel(level);$('menuBtn').onclick=menu}}
+function complete(){score+=250;setText();if(level<levels.length-1){showOverlay('MISSION COMPLETE','You slipped away with the goods. The next room is even trickier.',`<button class="primary wide" id="next">NEXT MISSION</button><button class="secondary wide" id="menuBtn">MAIN MENU</button>`,'A CLEAN GETAWAY');$('next').onclick=()=>startLevel(level+1);$('menuBtn').onclick=menu}else{showOverlay('THE HOUSE IS YOURS','Three midnight missions. One legendary little mouse. You made it through the whole house!',`<button class="primary wide" id="again">PLAY AGAIN</button><button class="secondary wide" id="menuBtn">MAIN MENU</button>`,'HOUSE CHAMPION');$('again').onclick=()=>startLevel(0);$('menuBtn').onclick=menu}}
+function hideToggle(){if(gameState!=='playing')return;let near=hideSpots.some(([x,z])=>Math.hypot(mouse.position.x-x,mouse.position.z-z)<1.15);if(!hidden&&!near){toast('Find a hiding nook beside furniture or the wall.');return}hidden=!hidden;$('hideBtn').textContent=hidden?'HIDDEN':'HIDE';if(hidden){alert=Math.max(0,alert-.18);toast('Hidden. Stay still until danger passes.')}else toast('Back into the open.')}
+$('hideBtn').onclick=hideToggle;addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();if(e.key.toLowerCase()==='escape'||e.key.toLowerCase()==='p')pause();if(e.key.toLowerCase()==='e')hideToggle()});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+const stick=$('stick'),knob=$('knob');let stickId=null;
+function stickMove(e){let r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),l=Math.hypot(dx,dy),m=34;if(l>m){dx*=m/l;dy*=m/l}joy.x=dx/m;joy.y=dy/m;knob.style.left=(34+dx)+'px';knob.style.top=(34+dy)+'px'}
+stick.addEventListener('pointerdown',e=>{stickId=e.pointerId;stick.setPointerCapture(e.pointerId);stickMove(e)});stick.addEventListener('pointermove',e=>{if(e.pointerId===stickId)stickMove(e)});function resetStick(){stickId=null;joy.x=joy.y=0;knob.style.left='34px';knob.style.top='34px'}stick.addEventListener('pointerup',resetStick);stick.addEventListener('pointercancel',resetStick);
+
+// Level-specific positions; collectible set and room props remain persistent.
+function update(dt){
+ if(gameState!=='playing')return;gameClock+=dt;
+ let dx=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+ let dz=(keys.s||keys.arrowdown?1:0)-(keys.w||keys.arrowup?1:0)+joy.y;
+ let l=Math.hypot(dx,dz);if(l>.08&&!hidden){let speed=keys.shift?1.15:2.35;moveEntity(mouse,dx/l*speed*dt,dz/l*speed*dt);mouse.rotation.y=Math.atan2(dx,dz)}
+ mouse.position.y=.04+Math.sin(gameClock*10)*.025*(l>.08?1:.2);mouseBody.rotation.z=Math.sin(gameClock*9)*.035;
+ // Cat patrols the lounge/hall, then chases when it sees or hears the mouse.
+ let dCat=dist(mouse.position,cat.position),catSees=dCat<3.6&&!hidden&&segmentClear(cat.position,mouse.position);
+ if(catSees){catMode='chase';alert=Math.min(1,alert+dt*.28);moveToward(cat,mouse.position,2.5,dt)}else{if(catMode==='chase'&&dCat>5)catMode='patrol';if(catMode==='patrol'){let t=gameClock*.45;let target={x:3.5+Math.sin(t)*1.2,z:-.2+Math.cos(t)*1.2};moveToward(cat,target,1.0,dt)}}
+ cat.rotation.y+=Math.sin(gameClock*8)*.015;
+ // Dog wakes if the mouse runs nearby or the cat alarm is high; follows a wider scent radius.
+ let dDog=dist(mouse.position,dog.position);if((dDog<3.0&&!hidden&&l>.2)||alert>.55)dogMode='search';else if(dDog>5)dogMode='sleep';
+ if(dogMode==='search'){moveToward(dog,mouse.position,2.0,dt);alert=Math.min(1,alert+dt*.12)}else{dog.rotation.y=Math.sin(gameClock*.6)*.15}
+ // Kids wake if mouse gets close or makes repeated noise; then move toward last seen location.
+ let dA=dist(mouse.position,kidA.group.position),dB=dist(mouse.position,kidB.group.position);
+ if((dA<2.0||dB<2.0)&&!hidden)kidMode='awake';
+ if(kidMode==='awake'){if(dA<6)moveToward(kidA.group,mouse.position,1.65,dt);if(dB<6)moveToward(kidB.group,mouse.position,1.55,dt);alert=Math.min(1,alert+dt*.2);if(dA>7&&dB>7)kidMode='sleep'}
+ // detection and capture
+ if(dCat<.55&&!hidden){caughtBy('The cat');return}
+ if(dDog<.62&&dogMode==='search'&&!hidden){caughtBy('The dog');return}
+ if((dA<.55||dB<.55)&&kidMode==='awake'&&!hidden){caughtBy('A child');return}
+ // Cheese pick-ups
+ for(let i=0;i<cheese.length;i++){let c=cheese[i];if(!c.g.visible||c.got)continue;c.g.rotation.y+=dt*.8;c.g.position.y=.12+Math.sin(gameClock*2+i)*.045;if(dist(mouse.position,c.g.position)<.48){c.got=true;c.g.visible=false;got++;score+=100;setText();toast('Cheese collected! +100');}}
+ // Mouse hole at kitchen entry
+ if(got>=levels[level].cheese&&dist(mouse.position,{x:-6.82,z:3.9})<.85)complete();
+ // Alert slowly falls if hidden or far from enemies
+ if(hidden)alert=Math.max(0,alert-dt*.25);else if(dCat>5&&dDog>5&&dA>6&&dB>6)alert=Math.max(0,alert-dt*.12);
+ $('alertfill').style.width=Math.round(alert*100)+'%';
+}
+const clock=new THREE.Clock();
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.04);update(dt);
+ const target=new THREE.Vector3(0,.15,0); // cinematic fixed cutaway framing
+ const desired=new THREE.Vector3(12.8,17.8,19.5);camera.position.lerp(desired,.025);camera.lookAt(target);
+ // subtle TV flicker and dust
+ tvLamp.intensity=31+Math.sin(gameClock*9)*3;tvScreen.material.color.setHex(Math.sin(gameClock*3)>0?0x3979b5:0x315e91);
+ dust.rotation.y=gameClock*.012;
+ renderer.render(scene,camera)}
+animate();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+menu();
+</script>
+</body></html>
